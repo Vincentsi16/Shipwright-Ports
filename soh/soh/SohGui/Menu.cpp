@@ -656,12 +656,12 @@ void Menu::DrawElement() {
     OTRGlobals::Instance->ScaleImGui();
 
     ImGui::PushFont(OTRGlobals::Instance->fontStandardLargest);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10.0f, 8.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14.0f, 12.0f));
     std::string headerIndex = CVarGetString(headerCvar, "Settings");
     ImVec2 pos = window->DC.CursorPos;
     std::vector<ImVec2> headerSizes;
     float headerWidth = 0.0f;
-    bool headerSearch = !CVarGetInteger(CVAR_SETTING("Menu.SidebarSearch"), 0);
+    bool headerSearch = false;
     for (auto& label : menuOrder) {
         ImVec2 size = ImGui::CalcTextSize(label.c_str());
         headerSizes.push_back(size);
@@ -818,7 +818,7 @@ void Menu::DrawElement() {
     float columnHeight = sectionHeight - style.ItemSpacing.y * 4;
     ImGui::SetNextWindowPos(pos + style.ItemSpacing * 2);
 
-    float sidebarWidth = std::clamp(menuSize.x * 0.16f, 185.0f, 300.0f);
+    float sidebarWidth = menuSize.x * 0.25f;
 
     const char* sidebarCvar = menuEntries.at(headerIndex).sidebarCvar;
 
@@ -864,7 +864,7 @@ void Menu::DrawElement() {
     std::string sectionMenuId = sectionIndex + " Settings";
     size_t columns = sidebar->at(sectionIndex).columnCount;
     size_t columnFuncs = sidebar->at(sectionIndex).columnWidgets.size();
-    if (sectionWidth < 760.0f) {
+    if (sectionWidth < 2000.0f) {
         columns = 1;
     }
     float columnWidth = (sectionWidth - style.ItemSpacing.x * columns) / columns;

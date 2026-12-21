@@ -112,9 +112,9 @@ SohMenu::SohMenu(const std::string& consoleVariable, const std::string& name)
 void SohMenu::AddMenuElements() {
     AddMenuSettings();
     AddMenuEnhancements();
-    AddMenuRandomizer();
-    AddMenuNetwork();
-    AddMenuDevTools();
+    // AddMenuRandomizer();
+    // AddMenuNetwork();
+    // AddMenuDevTools();
 
     if (CVarGetInteger(CVAR_SETTING("Menu.SidebarSearch"), 0)) {
         InsertSidebarSearch();

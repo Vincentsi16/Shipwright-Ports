@@ -77,7 +77,7 @@ public class MainActivity extends SDLActivity{
     private static final int TOUCH_FACE_BUTTON_LAYOUT_GAMECUBE = 2;
     private static final String SUPPORT_FILES_VERSION_MARKER = ".android_support_files_version";
     // Bump this only when bundled Android support assets or archive layout changes.
-    private static final String SUPPORT_FILES_VERSION = "soh-android-support-1";
+    private static final String SUPPORT_FILES_VERSION = "soh-android-support-2";
     private AlertDialog dataRootMigrationDialog;
     private AlertDialog setupProgressDialog;
 
@@ -896,6 +896,9 @@ public class MainActivity extends SDLActivity{
     private Button buttonLB, buttonRB, buttonZL, buttonZR, buttonStart, buttonBack;
     private Button buttonToggle;
     private FrameLayout leftJoystick;
+    private FrameLayout rightJoystick;
+    private ImageView rightJoystickKnob;
+    private TouchLayoutEditor touchLayoutEditor;
     private ImageView leftJoystickKnob;
     private View overlayView;
     private ViewGroup buttonGroup;
@@ -944,6 +947,8 @@ public class MainActivity extends SDLActivity{
         buttonRB = overlayView.findViewById(R.id.buttonRB);
         buttonZL = overlayView.findViewById(R.id.buttonZL);
         buttonZR = overlayView.findViewById(R.id.buttonZR);
+        rightJoystick = overlayView.findViewById(R.id.right_joystick);
+        rightJoystickKnob = overlayView.findViewById(R.id.right_joystick_knob);
 
         buttonStart = overlayView.findViewById(R.id.buttonStart);
         buttonBack = overlayView.findViewById(R.id.buttonBack);
@@ -965,7 +970,7 @@ public class MainActivity extends SDLActivity{
         addTouchListener(buttonLB, ControllerButtons.BUTTON_LB);
         addTouchListener(buttonRB, ControllerButtons.BUTTON_RB);
         addTouchListener(buttonZL, ControllerButtons.AXIS_LT);
-        addTouchListener(buttonZR, ControllerButtons.AXIS_RT);
+        if (buttonZR != null) addTouchListener(buttonZR, ControllerButtons.AXIS_RT);
 
         addTouchListener(buttonStart, ControllerButtons.BUTTON_START);
         // BACK uses nativeGamepadBackPressed directly; setButton(BUTTON_BACK) feeds ImGuiKey_GamepadBack, unreliable when SDL Gamepads list is empty.
@@ -979,6 +984,23 @@ public class MainActivity extends SDLActivity{
 
         setupFloatingJoystick(leftScreenArea);
         setupLookAround(rightScreenArea);
+        setupRightJoystick();
+
+        touchLayoutEditor = new TouchLayoutEditor(this, overlayView, preferences);
+        touchLayoutEditor.registerView("left_stick", "Левый стик", leftJoystick, false);
+        touchLayoutEditor.registerView("right_stick", "Правый стик", rightJoystick, false);
+        touchLayoutEditor.registerView("dpad", "Крестовина (D-Pad)", overlayView.findViewById(R.id.dpad_cluster), false);
+        touchLayoutEditor.registerView("btn_a", "Кнопка A", buttonA, true);
+        touchLayoutEditor.registerView("btn_b", "Кнопка B", buttonB, true);
+        touchLayoutEditor.registerView("btn_x", "Кнопка X", buttonX, true);
+        touchLayoutEditor.registerView("btn_y", "Кнопка Y", buttonY, true);
+        touchLayoutEditor.registerView("btn_l", "Кнопка L", buttonLB, true);
+        touchLayoutEditor.registerView("btn_r", "Кнопка R", buttonRB, true);
+        touchLayoutEditor.registerView("btn_z", "Кнопка Z", buttonZL, true);
+        touchLayoutEditor.registerView("btn_start", "Кнопка Start", buttonStart, true);
+        touchLayoutEditor.registerView("btn_back", "Кнопка Back", buttonBack, true);
+        touchLayoutEditor.applySavedLayout();
+        applyRightStickMode();
 
         setupToggleButton(buttonToggle,buttonGroup);
         applyTouchLeftStickMode();
@@ -1471,4 +1493,72 @@ public class MainActivity extends SDLActivity{
         if (sv != null) sv.cancel();
     }
 
+
+    private void applyRightStickMode() {
+        boolean useRightStick = preferences.getBoolean("pref_use_right_stick", true);
+        if (rightJoystick != null) {
+            rightJoystick.setVisibility(useRightStick ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private void setupRightJoystick() {
+        if (rightJoystick == null || rightJoystickKnob == null) return;
+        rightJoystick.setOnTouchListener((v, event) -> {
+            float cx = rightJoystick.getWidth() / 2.0f;
+            float cy = rightJoystick.getHeight() / 2.0f;
+            float maxRadius = Math.max(1f, cx - rightJoystickKnob.getWidth() / 2.0f);
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = event.getX() - cx;
+                    float dy = event.getY() - cy;
+                    float dist = (float) Math.hypot(dx, dy);
+                    if (dist > maxRadius && dist > 0f) {
+                        dx *= maxRadius / dist;
+                        dy *= maxRadius / dist;
+                    }
+                    rightJoystickKnob.setX(cx + dx - rightJoystickKnob.getWidth() / 2.0f);
+                    rightJoystickKnob.setY(cy + dy - rightJoystickKnob.getHeight() / 2.0f);
+                    setAxis(ControllerButtons.AXIS_RX, (short) (dx / maxRadius * Short.MAX_VALUE));
+                    setAxis(ControllerButtons.AXIS_RY, (short) (dy / maxRadius * Short.MAX_VALUE));
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    rightJoystickKnob.setX(cx - rightJoystickKnob.getWidth() / 2.0f);
+                    rightJoystickKnob.setY(cy - rightJoystickKnob.getHeight() / 2.0f);
+                    setAxis(ControllerButtons.AXIS_RX, (short) 0);
+                    setAxis(ControllerButtons.AXIS_RY, (short) 0);
+                    return true;
+            }
+            return true;
+        });
+    }
+
+    public void openTouchEditorFromNative() {
+        runOnUiThread(() -> {
+            if (touchLayoutEditor != null) touchLayoutEditor.openEditor();
+        });
+    }
+
+    public void setRightStickModeFromNative(boolean useStick) {
+        preferences.edit().putBoolean("pref_use_right_stick", useStick).apply();
+        runOnUiThread(this::applyRightStickMode);
+    }
+
+    public void rebindTouchButton(Button btn, int code) {
+        if (btn == null) return;
+        if (code == ControllerButtons.AXIS_LT || code == ControllerButtons.AXIS_RT) {
+            addTouchListener(btn, code);
+        } else {
+            addTouchListener(btn, code);
+        }
+    }
+
+    public void recreateTouchOverlay() {
+        if (overlayView != null && overlayView.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlayView.getParent()).removeView(overlayView);
+        }
+        setupControllerOverlay();
+    }
 }

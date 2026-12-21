@@ -1,0 +1,66 @@
+name: Build Custom OoT APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - custom-android
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container:
+      image: djvdw7f2ro/android-builder-soh:v1.0.4
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Write local.properties
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT}" > Android/local.properties
+          echo "ndk.dir=${ANDROID_NDK_HOME}" >> Android/local.properties
+
+      - name: Install host build dependencies
+        run: |
+          apt-get update
+          apt-get install -y $(cat .github/workflows/apt-deps.txt)
+
+      - name: Generate soh.o2r
+        run: |
+          cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-linux --target GenerateSohOtr --parallel
+          cp soh/soh.o2r Android/app/src/main/assets/soh.o2r
+
+      - name: Generate keystore
+        run: |
+          keytool -genkey -v -keystore Android/app/custom.jks -keyalg RSA -keysize 2048 -validity 10000 -alias zelda -storepass zelda123 -keypass zelda123 -dname "CN=OoT, OU=Custom, O=Custom, L=Custom, S=Custom, C=RU"
+
+      - name: Build signed APK
+        env:
+          GIT_TAG: custom-${{ github.run_number }}
+        run: |
+          cd Android && ./gradlew assembleRelease \
+            -PsohApplicationId=com.zelda.oot.custom \
+            -PsohConfigFile=oot_custom.json \
+            -PstoreFile=custom.jks \
+            -PstorePassword=zelda123 \
+            -PkeyAlias=zelda \
+            -PkeyPassword=zelda123
+
+      - name: Prepare APK artifact
+        run: |
+          APK=$(find Android/app/build/outputs/apk/release -name "*soh_release_*.apk" | head -1)
+          cp "$APK" "OcarinaOfTime-${{ github.run_number }}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OcarinaOfTime-APK
+          path: OcarinaOfTime-${{ github.run_number }}.apk
+          if-no-files-found: error
+          retention-days: 30
