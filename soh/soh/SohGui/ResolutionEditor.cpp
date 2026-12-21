@@ -42,7 +42,7 @@ void RegisterResolutionWidgets() {
         .RaceDisable(false)
         .CustomFunction([](WidgetInfo& info) {
             UIWidgets::PushStyleCombobox(THEME_COLOR);
-            if (UIWidgets::Combo("Разрешение рендера", &item_pixelCount, pixelCountPresetLabels,
+            if (ImGui::Combo("Разрешение рендера", &item_pixelCount, pixelCountPresetLabels,
                                  IM_ARRAYSIZE(pixelCountPresetLabels))) {
                 int32_t verticalPixelCount = pixelCountPresets[item_pixelCount];
                 CVarSetInteger(CVAR_PREFIX_ADVANCED_RESOLUTION ".Enabled", 1);
