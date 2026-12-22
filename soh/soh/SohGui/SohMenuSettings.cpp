@@ -139,7 +139,7 @@ void SohMenu::AddMenuSettings() {
     AddSidebarEntry("Settings", "Controls", 1);
 #if defined(__ANDROID__)
     AddWidget(path, "Настроить сенсорные кнопки", WIDGET_BUTTON).RaceDisable(false)
-        .Callback([](WidgetInfo& info) { mSohMenu->Toggle(); CallAndroidVoidMethod("openTouchEditorFromNative"); });
+        .Callback([](WidgetInfo& info) { mSohMenu->Hide(); CallAndroidVoidMethod("openTouchEditorFromNative"); });
     AddWidget(path, "Свободная камера и прицел", WIDGET_CVAR_COMBOBOX)
         .CVar(CVAR_SETTING("TouchControls.RightStickMode")).RaceDisable(false)
         .Callback([](WidgetInfo& info) { CallAndroidBoolMethod("setRightStickModeFromNative", CVarGetInteger(CVAR_SETTING("TouchControls.RightStickMode"), 1) != 0); })
