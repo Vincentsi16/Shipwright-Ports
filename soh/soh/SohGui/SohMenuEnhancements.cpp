@@ -68,3 +68,6 @@ void SohMenu::AddMenuEnhancements() {
     AddWidget(path, "Выбитые предметы не исчезают", WIDGET_CVAR_CHECKBOX).CVar(CVAR_CHEAT("DropsDontDespawn")).RaceDisable(false);
 }
 } // namespace SohGui
+
+extern "C" void enableBetaQuest() {}
+extern "C" void disableBetaQuest() {}

@@ -172,3 +172,7 @@ void SohMenu::AddMenuSettings() {
         .Options(ComboboxOptions().ComboMap(bootSequenceLabels).DefaultIndex(BOOTSEQUENCE_AUTHENTIC));
 }
 } // namespace SohGui
+
+namespace SohGui {
+void SohMenu::UpdateLanguageMap(std::map<int, const char*>& languageMap) {}
+}
