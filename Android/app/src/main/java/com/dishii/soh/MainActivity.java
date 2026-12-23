@@ -946,7 +946,7 @@ public class MainActivity extends SDLActivity{
         buttonLB = overlayView.findViewById(R.id.buttonLB);
         buttonRB = overlayView.findViewById(R.id.buttonRB);
         buttonZL = overlayView.findViewById(R.id.buttonZL);
-        buttonZR = overlayView.findViewById(R.id.buttonZR);
+        buttonZR = null;
         rightJoystick = overlayView.findViewById(R.id.right_joystick);
         rightJoystickKnob = overlayView.findViewById(R.id.right_joystick_knob);
 
