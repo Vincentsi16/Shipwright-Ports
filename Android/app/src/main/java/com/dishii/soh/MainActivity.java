@@ -64,7 +64,7 @@ public class MainActivity extends SDLActivity{
     private volatile boolean mIsAiming = false;
     private static final int COPY_BUFFER_SIZE = 65536;
     private static final int RUMBLE_MAX_DURATION_MS = 5000;
-    private static String currentDataRootPath = "/storage/emulated/0/SOH";
+    private static String currentDataRootPath = "/storage/emulated/0/SOH_RU";
     private static final String PREF_DATA_ROOT_PATH = "dataRootPath";
     private static final String PREF_LEGACY_DATA_MIGRATION_COMPLETE = "legacyDataMigrationComplete";
     private static final String PREF_TOUCH_CONTROLS_DISABLED = "touchControlsDisabled";
@@ -84,6 +84,16 @@ public class MainActivity extends SDLActivity{
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                File dir = new File(Environment.getExternalStorageDirectory(), "SOH_RU");
+                dir.mkdirs();
+                java.io.PrintWriter pw = new java.io.PrintWriter(new File(dir, "crash.txt"));
+                e.printStackTrace(pw);
+                pw.close();
+            } catch (Throwable ignored) {}
+            System.exit(1);
+        });
 
         Log.i("SoH", "onCreate start");
 
@@ -219,7 +229,7 @@ public class MainActivity extends SDLActivity{
     }
 
     private File getDefaultDataRootFolder() {
-        return new File(Environment.getExternalStorageDirectory(), "SOH");
+        return new File(Environment.getExternalStorageDirectory(), "SOH_RU");
     }
 
     private void updateCurrentDataRootPath() {
@@ -228,6 +238,28 @@ public class MainActivity extends SDLActivity{
     }
 
     private void beginSetupOrChooseDataRoot() {
+        try {
+            File targetDir = getDefaultDataRootFolder();
+            targetDir.mkdirs();
+            File targetRom = new File(targetDir, "OOT.z64");
+            if (!targetRom.exists()) {
+                File[] candidates = {
+                    new File(Environment.getExternalStorageDirectory(), "SOH/OOT.z64"),
+                    new File(Environment.getExternalStorageDirectory(), "Download/OOT.z64"),
+                    new File(Environment.getExternalStorageDirectory(), "Download/oot.z64")
+                };
+                for (File cand : candidates) {
+                    if (cand.exists()) {
+                        try (InputStream in = new FileInputStream(cand); OutputStream out = new FileOutputStream(targetRom)) {
+                            byte[] buf = new byte[65536];
+                            int len;
+                            while ((len = in.read(buf)) > 0) out.write(buf, 0, len);
+                        }
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
         if (!preferences.contains(PREF_DATA_ROOT_PATH)) {
             preferences.edit().putString(PREF_DATA_ROOT_PATH, getDefaultDataRootFolder().getAbsolutePath()).apply();
         }
@@ -262,7 +294,7 @@ public class MainActivity extends SDLActivity{
                     continue;
                 }
 
-                File sdFolder = new File(volumeRoot, "SOH");
+                File sdFolder = new File(volumeRoot, "SOH_RU");
                 options.put(sdFolder.getAbsolutePath(),
                         new DataRootOption("SD card: " + sdFolder.getAbsolutePath(), sdFolder));
             }
